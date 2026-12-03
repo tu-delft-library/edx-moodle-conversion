@@ -1,7 +1,42 @@
+import re
 from abc import ABC, abstractmethod
 from pathlib import Path
 
 from ocw.fetcher import AssetFetcher
+from ocw.utils import safe_vidkey
+
+_YOUTUBE_ID_RE = re.compile(r"(?:youtu\.be/|youtube(?:-nocookie)?\.com/(?:embed/|watch\?v=|v/))([\w-]+)")
+
+
+def youtube_id(url: str) -> str | None:
+    """Return the video id from any YouTube link form, or `None` when `url` isn't one."""
+    match = _YOUTUBE_ID_RE.search(url)
+    return match.group(1) if match else None
+
+
+def video_record(
+    display_name: str,
+    vidkey_source: str,
+    urlname: str,
+    videopagepath: str,
+    *,
+    youtubeid: str | None = None,
+    edxvideoid: str | None = None,
+    collegeramaid: str | None = None,
+) -> dict:
+    """Build the video-routing record both parsers hand to the vidrouter block."""
+    return {
+        "type": "video",
+        "display_name": display_name,
+        "vidkey": safe_vidkey(vidkey_source),
+        "youtubeid": youtubeid,
+        "edxvideoid": edxvideoid,
+        "srtbaseid": edxvideoid,
+        "tuddownloadid": None,
+        "collegeramaid": collegeramaid,
+        "urlname": urlname,
+        "videopagepath": videopagepath,
+    }
 
 
 class BaseParser(ABC):

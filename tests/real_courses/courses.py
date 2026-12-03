@@ -6,7 +6,8 @@ import pytest
 OLX_DIR = Path(__file__).parents[2] / "files" / "OLX"
 WP_COURSES_TXT = Path(__file__).parent / "wp_courses.txt"
 
-OLX_COURSES = ("AIfE4x", "MDRP1x", "IIES01x", "MECH3x", "PUP01x")
+# The last 4 are the 2026-12 problem courses (empty download widgets, Solar videos missing).
+OLX_COURSES = ("AIfE4x", "MDRP1x", "IIES01x", "MECH3x", "PUP01x", "Calc001x", "SE1x", "SE2x", "SE3x")
 
 # Accepted leftovers, left for whoever fixes the course content.
 KNOWN_HITS = {
@@ -18,6 +19,10 @@ KNOWN_HITS = {
     # edX catalog url typed as plain prose, never a link.
     "PDCE01x": {"https://www.edx.org/course/circular-economy-an-introduction"},
 }
+
+
+# Download widgets the tool server really has no files for, member names of the MBZ pages they sit on.
+KNOWN_EMPTY_WIDGETS: dict[str, set[str]] = {}
 
 
 def course_id(root: Path) -> str:

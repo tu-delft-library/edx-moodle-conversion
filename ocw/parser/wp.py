@@ -13,11 +13,10 @@ from bs4.element import NavigableString
 
 from ocw.fetcher import THROTTLE, AssetFetcher
 from ocw.parser import download_tool
-from ocw.parser.base import BaseParser
+from ocw.parser.base import BaseParser, video_record, youtube_id
 from ocw.utils import (
     PLATFORM_HOST_RE,
     resolve_asset_name,
-    safe_vidkey,
     warn_external_wp_urls,
 )
 
@@ -775,7 +774,7 @@ class WPCourse(BaseParser):
             src = iframe["src"]
             index = next(video_index) if multiple else None
             if "youtube.com" in src:
-                youtubeid = src.rstrip("/").split("/")[-1].split("?")[0]
+                youtubeid = youtube_id(src)
                 component = self._video_component(
                     url,
                     title,
@@ -819,18 +818,14 @@ class WPCourse(BaseParser):
         slug = url.rstrip("/").rsplit("/", 1)[-1]
         if index is not None:
             slug = f"{slug}-{index}"
-        return {
-            "type": "video",
-            "display_name": title,
-            "vidkey": safe_vidkey(slug),
-            "youtubeid": youtubeid,
-            "edxvideoid": None,
-            "srtbaseid": None,
-            "tuddownloadid": None,
-            "collegeramaid": collegeramaid,
-            "urlname": slug,
-            "videopagepath": f"{chapter_name} > {sequential_name} > {title}",
-        }
+        return video_record(
+            title,
+            slug,
+            slug,
+            f"{chapter_name} > {sequential_name} > {title}",
+            youtubeid=youtubeid,
+            collegeramaid=collegeramaid,
+        )
 
     def _parse_reading(self, url: str, title: str) -> dict | None:
         """Return an in-course link to `url`'s canonical reading page, building it at most once."""

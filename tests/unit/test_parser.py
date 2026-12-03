@@ -868,3 +868,71 @@ def test_platform_markup_dropped_without_fetcher(tmp_path):
     assert "ecommerce.edx.org" not in html
     assert "authoring_mfe_base_url" not in html
     assert "_tools/syllabus/MOOC_Forum_Guidelines.pdf" in html
+
+
+def test_inline_download_tool_single_quoted_dframe(tmp_path):
+    content = (
+        "<iframe class='dframe' data-downloadid='NGI101x-3.1' data-youtubeid='abc'></iframe>"
+        "<script src='https://delftxdownloads.tudelft.nl/_tools/dl/js/builder.js'></script>"
+    )
+    course = _dframe_course(tmp_path, content, [VideoComponent("vid1", "Video 1")], _ToolFetcher())
+    html = _html_contents(course)
+
+    assert "dframe" not in html
+    assert 'href="/static/NGI101x-3.1-slides.pdf"' in html
+    assert course.videos[0]["tuddownloadid"] == "NGI101x-3.1"
+
+
+def _video_course(tmp_path, video: VideoComponent) -> Course:
+    b = _minimal_builder(tmp_path)
+    b.chapters = [Chapter("ch1", "Ch 1", [Sequential("s1", "S1", [Vertical("v1", "V1", [video])])])]
+    course = Course(b.build())
+    course.parse()
+    return course
+
+
+@pytest.mark.parametrize(
+    "sources",
+    [
+        ["https://youtu.be/dQw4w9WgXcQ "],
+        [" https://youtu.be/dQw4w9WgXcQ "],
+        [" https://youtu.be/dQw4w9WgXcQ"],
+        ["", "https://youtu.be/dQw4w9WgXcQ"],
+    ],
+)
+def test_video_youtube_id_falls_back_to_html5_sources(tmp_path, sources):
+    """Solar exports keep the YouTube link only in `html5_sources`, often with stray spaces."""
+    course = _video_course(tmp_path, VideoComponent("vid1", "Video 1", youtube_id=None, html5_sources=sources))
+
+    assert course.videos[0]["youtubeid"] == "dQw4w9WgXcQ"
+
+
+def test_video_youtube_id_attr_wins_over_html5_sources(tmp_path):
+    video = VideoComponent(
+        "vid1", "Video 1", youtube_id="_tX7iFAJvZY", html5_sources=["https://youtu.be/dQw4w9WgXcQ"]
+    )
+
+    assert _video_course(tmp_path, video).videos[0]["youtubeid"] == "_tX7iFAJvZY"
+
+
+@pytest.mark.parametrize("sources", [[], [""], ["https://edx-video.net/abc.m3u8", ""]])
+def test_video_without_youtube_source_has_no_youtube_id(tmp_path, sources):
+    course = _video_course(tmp_path, VideoComponent("vid1", "Video 1", youtube_id=None, html5_sources=sources))
+
+    assert course.videos[0]["youtubeid"] is None
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        '<iframe class="dframe" data-downloadid="Week%201/Lecture%201"></iframe>',
+        '<div class="TUD_box_download" data-downloadid="Week%201/Lecture%201" data-videotype=".mp4"></div>',
+    ],
+)
+def test_inline_download_tool_encoded_id_is_not_encoded_again(tmp_path, content):
+    """OLX download ids are already URL encoded; the tool page must get them encoded once."""
+    fetcher = _ToolFetcher()
+    _dframe_course(tmp_path, content, [], fetcher)
+
+    assert "%2520" not in fetcher.text_calls[0]
+    assert parse_qs(urlparse(fetcher.text_calls[0]).query)["path"] == ["Week 1/Lecture 1"]

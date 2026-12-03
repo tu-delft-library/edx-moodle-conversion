@@ -46,9 +46,10 @@ _UNSAFE_FILENAME_RE = re.compile(r"[^-\w.]")
 _LOG_LINE_RE = re.compile(r"^(\d{2}:\d{2}:\d{2}) \[(\w+)\] (.*)$")
 
 _DFRAME_RE = re.compile(
-    r'<iframe\b[^>]*class="[^"]*\bdframe\b[^"]*"[^>]*>', re.IGNORECASE
+    r"""<iframe\b[^>]*class=(?:"[^"]*\bdframe\b[^"]*"|'[^']*\bdframe\b[^']*')[^>]*>""", re.IGNORECASE
 )
-_DOWNLOADID_RE = re.compile(r'data-downloadid="([^"]*)"')
+# Group 2 is the id; the backreference makes the closing quote match the opening one.
+_DOWNLOADID_RE = re.compile(r"""data-downloadid=(["'])(.*?)\1""")
 
 _XML_ILLEGAL_CHARS_RE = re.compile(r"[\x00-\x08\x0B\x0C\x0E-\x1F]")
 
