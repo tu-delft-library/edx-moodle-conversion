@@ -56,6 +56,11 @@ def test_olx_course_only_widget_and_video_urls(root, tmp_path, asset_cache):
     youtube = _videos_with_youtube_source(root)
     lost_videos = sorted(v["urlname"] for v in course.videos if v["urlname"] in youtube and not v["youtubeid"])
 
-    assert not hits, report(sorted(set(hits), key=lambda h: (h.member, h.url)))
-    assert not empty_widgets, "empty download widgets on:\n" + "\n".join(sorted(empty_widgets))
-    assert not lost_videos, "YouTube source in OLX but no youtubeid:\n" + "\n".join(lost_videos)
+    problems = []
+    if hits:
+        problems.append(report(sorted(set(hits), key=lambda h: (h.member, h.url))))
+    if empty_widgets:
+        problems.append("empty download widgets on:\n" + "\n".join(sorted(empty_widgets)))
+    if lost_videos:
+        problems.append("YouTube source in OLX but no youtubeid:\n" + "\n".join(lost_videos))
+    assert not problems, "\n\n".join(problems)

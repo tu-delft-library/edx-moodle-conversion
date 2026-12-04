@@ -18,11 +18,16 @@ KNOWN_HITS = {
     },
     # edX catalog url typed as plain prose, never a link.
     "PDCE01x": {"https://www.edx.org/course/circular-economy-an-introduction"},
+    # Book cover from the 2015 run's assets, missing from SE1x's own; course team uploads it.
+    "SE1x": {"http://courses.edx.org/asset-v1:DelftX+ET3034x+3T2015+type@asset+block@ArnoBook.png"},
 }
 
 
 # Download widgets the tool server really has no files for, member names of the MBZ pages they sit on.
-KNOWN_EMPTY_WIDGETS: dict[str, set[str]] = {}
+KNOWN_EMPTY_WIDGETS: dict[str, set[str]] = {
+    # Empty before the encoding fix too, id has no `%`.
+    "SE3x": {"activities/page_768/page.xml"},
+}
 
 
 def course_id(root: Path) -> str:
