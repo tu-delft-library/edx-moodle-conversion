@@ -95,15 +95,17 @@ def static_file_kind(filename: str) -> str:
             return "file"
 
 
-# Absolute edX asset-v1 and legacy c4x references.
+# Absolute edX asset-v1 and legacy c4x references. `block/` is the LMS courseware form
+# (`/assets/courseware/v1/<md5>/asset-v1:...+block/<name>`).
 _ABSOLUTE_ASSET_RE = re.compile(
     r'https?://(?:[\w-]+\.)*edx\.org[^"\'>\s]*?'
-    r'(?:asset-v1:[^"\'>\s]*?type@asset\+block@|/c4x/[^"\'>\s]*/asset/)([^"\'>\s]+)'
+    r'(?:asset-v1:[^"\'>\s]*?type@asset\+block[@/]|/c4x/[^"\'>\s]*/asset/)([^"\'>\s]+)'
 )
 
 # Equivalent asset-v1 and c4x references without an edX hostname.
 _RELATIVE_ASSET_RE = re.compile(
-    r'(?:asset-v1:[^"\'>\s]*?type@asset\+block@|/c4x/[^"\'>\s]*/asset/)([^"\'>\s]+)'
+    r'(?:/assets/courseware/v1/[0-9a-f]+/)?'
+    r'(?:asset-v1:[^"\'>\s]*?type@asset\+block[@/]|/c4x/[^"\'>\s]*/asset/)([^"\'>\s]+)'
 )
 
 
