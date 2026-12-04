@@ -17,8 +17,12 @@ ASSET_BLACKLIST = (
     re.compile(r"^featured-Image\.[a-z]+$"),
 )
 
-# The inlined download widget's Video/Subtitles links: the one place a platform URL may stay a link.
-WIDGET_MEDIA_LINKS = ".TUD_box_download .video-download a[href], .TUD_box_download .subtitle-download a[href]"
+# Video/Subtitles download links, in the inlined widget or typed under a video (`video-tracks`): the only places a
+# platform URL may stay a link.
+WIDGET_MEDIA_LINKS = (
+    ".TUD_box_download .video-download a[href], .TUD_box_download .subtitle-download a[href], "
+    ".video-tracks a[href$='.mp4'], .video-tracks a[href$='.srt']"
+)
 
 
 def static_refs(html: str) -> list[str]:
