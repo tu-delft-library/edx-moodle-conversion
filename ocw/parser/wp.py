@@ -375,6 +375,8 @@ class WPCourse(BaseParser):
         soup = self._fetch_page(url)
         article = soup.select_one("article")
         if article is not None:
+            for wrapper in article.select(":scope > div.wpb-content-wrapper"):
+                wrapper.unwrap()
             self._clean_article(article)
         intro_rows = []
         activities = None
@@ -893,6 +895,9 @@ class WPCourse(BaseParser):
             if self._is_boilerplate_child(child):
                 continue
             if self._find_download_link(child):
+                leftover = self._non_download_remainder(child)
+                if leftover is not None:
+                    parts.append(leftover)
                 continue
             if (
                 child.get_text(strip=True)

@@ -423,6 +423,49 @@ def test_subject_page_intro_text_becomes_chapter_summary():
     assert "Intro text for this subject." in chapter["summary_html"]
 
 
+def test_subject_page_intro_inside_wpbakery_wrapper_becomes_chapter_summary():
+    wrapped = SUBJECT_PAGE_WITH_INTRO.replace(
+        '<article>\n<div class="vc_row wpb_row vc_row-fluid"><p>Intro text for this subject.</p></div>',
+        '<article>\n<div class="wpb-content-wrapper">'
+        '<div class="vc_row wpb_row vc_row-fluid"><p>Intro text for this subject.</p></div></div>',
+    )
+    course = _course({})
+    course._fetch_page = lambda url: BeautifulSoup(wrapped, "lxml")
+    chapter = course._parse_subject_page("https://x/subj1/", "1. Intro")
+    assert "Intro text for this subject." in chapter["summary_html"]
+    assert [v["display_name"] for v in chapter["sequentials"][0]["verticals"]] == ["Lecture 1"]
+
+
+def test_wrapped_subject_page_without_activities_keeps_its_content():
+    course = _course({})
+    course._fetch_page = lambda url: BeautifulSoup(
+        '<article><div class="wpb-content-wrapper">'
+        '<div class="vc_row"><p>Teacher one</p></div><div class="vc_row"><p>Teacher two</p></div>'
+        "</div></article>",
+        "lxml",
+    )
+    chapter = course._parse_subject_page("https://x/teachers/", "VI. Teachers")
+    assert chapter["sequentials"] == []
+    assert "Teacher one" in chapter["summary_html"]
+    assert "Teacher two" in chapter["summary_html"]
+
+
+def test_reading_in_wpbakery_wrapper_keeps_text_next_to_download():
+    course = _course({})
+    html = course._reading_body_html(
+        BeautifulSoup(
+            '<article><div class="wpb-content-wrapper">'
+            '<div class="vc_row"><p>Welcome to module 1.</p></div>'
+            '<div class="vc_row"><div class="vc_download"><a class="icon fa-file" href="/static/a.pdf">Glossary</a></div></div>'
+            "</div></article>",
+            "lxml",
+        ),
+        "https://x/reading/",
+    )
+    assert "Welcome to module 1." in html
+    assert "vc_download" not in html
+
+
 def test_subject_page_without_intro_has_no_summary_key():
     course = _course({})
     course._fetch_page = lambda url: BeautifulSoup(SUBJECT_PAGE, "lxml")
