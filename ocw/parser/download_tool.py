@@ -133,11 +133,15 @@ def replace_dframes(
 ) -> list[str]:
     """Replace each `iframe.dframe` under `root` with the inlined widget, honouring its data attributes.
 
-    A frame whose tool page can't be fetched is left as is. Returns the ids replaced.
+    Like the inline boxes, a frame without a download id is dropped, and one whose tool page can't be fetched is
+    left as is. Returns the ids replaced.
     """
     download_ids = []
     for frame in root.select("iframe.dframe"):
         download_id = frame.get("data-downloadid", "")
+        if not download_id:
+            frame.decompose()
+            continue
         url = tool_url(
             download_id,
             src,
