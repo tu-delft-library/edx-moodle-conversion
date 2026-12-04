@@ -32,6 +32,8 @@ _PLATFORM_JUNK_RES = tuple(
         r"<link\b[^>]*\bhref=[\"']https?://delftxdownloads\.tudelft\.nl/download-tool/[^>]*>",
         r"<script\b[^>]*\bsrc=[\"'][^\"']*/_tools/dl/js/builder\.js[\"'][^>]*>\s*</script>",
         r"<script\b[^>]*>(?:(?!</script>).)*?delftxdownloads\.tudelft\.nl/download-tool/(?:(?!</script>).)*</script>",
+        r"<script\b[^>]*\bsrc=[\"'][^\"']*/_tools/glossary/[^\"']*[\"'][^>]*>\s*</script>",
+        r"<script\b[^>]*>(?:(?!</script>).)*?\.accordion\((?:(?!</script>).)*</script>",
         r"<input\b[^>]*ecommerce\.edx\.org[^>]*>",
         r"\s+authoring_mfe_base_url=([\"'])[^\"']*\1",
     )

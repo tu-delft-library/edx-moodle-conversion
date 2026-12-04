@@ -936,3 +936,25 @@ def test_inline_download_tool_encoded_id_is_not_encoded_again(tmp_path, content)
 
     assert "%2520" not in fetcher.text_calls[0]
     assert parse_qs(urlparse(fetcher.text_calls[0]).query)["path"] == ["Week 1/Lecture 1"]
+
+
+_GLOSSARY_FAQ = (
+    "<h2><b>FAQ</b></h2><p>"
+    '<script src="https://delftxdownloads.tudelft.nl/_tools/glossary/jquery-1.9.1.js"></script>'
+    '<script src="https://delftxdownloads.tudelft.nl/_tools/glossary/jquery-ui.js"></script>'
+    "<script>// <![CDATA[\n$(function() {\n    $( \"#accordion\" ).accordion({\n"
+    '      heightStyle: "content", header: "h3", collapsible: "true", active: "false"\n'
+    "    });\n  });\n// ]]></script></p>"
+    '<div id="accordion"><h3>How many <b>hours</b> do I need?</h3><div><p>6 to 8 a week.</p></div></div>'
+    "<script>keep()</script>"
+)
+
+
+def test_glossary_accordion_scripts_dropped(tmp_path):
+    """Calc001x's FAQ loads jQuery UI from delftxdownloads for an accordion; the scripts go, the FAQ text stays."""
+    html = _html_contents(_single_page_course(tmp_path, _GLOSSARY_FAQ, None))
+
+    assert "_tools/glossary" not in html
+    assert ".accordion(" not in html
+    assert "How many <b>hours</b> do I need?" in html
+    assert "<script>keep()</script>" in html
