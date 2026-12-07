@@ -39,6 +39,23 @@ def test_delftxdownloads_link_outside_widget_flagged():
     assert audit_html("p", f'<a href="{W}-slides.pdf">s</a>')
 
 
+def test_video_tracks_mp4_and_srt_links_allowed():
+    tracks = (
+        f'<div class="video-tracks"><p>Download: <a href="{W}-video.360.mp4">360p</a> | '
+        f'<a href="{W}-subtitles.srt">subtitles</a></p></div>'
+    )
+    assert audit_html("p", tracks) == []
+
+
+def test_video_tracks_other_links_still_flagged():
+    tracks = f'<div class="video-tracks"><a href="{W}-slides.pdf">slides</a></div>'
+    assert audit_html("p", tracks) == [Hit("p", "<a href>", f"{W}-slides.pdf")]
+
+
+def test_mp4_link_outside_video_tracks_flagged():
+    assert audit_html("p", f'<a href="{W}-video.mp4">v</a>') == [Hit("p", "<a href>", f"{W}-video.mp4")]
+
+
 def test_any_delftx_subdomain_flagged():
     assert audit_html("p", '<a href="https://delftxtools.tudelft.nl/DaCG#page=2">g</a>') == [
         Hit("p", "<a href>", "https://delftxtools.tudelft.nl/DaCG#page=2")

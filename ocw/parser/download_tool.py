@@ -6,7 +6,7 @@ and its markup inlined instead, with HTML `details` dropdowns.
 """
 
 from collections.abc import Callable
-from urllib.parse import quote, urljoin
+from urllib.parse import quote, unquote, urljoin
 
 from bs4 import BeautifulSoup, Tag
 
@@ -62,10 +62,12 @@ def tool_url(
     cc_sa: str = "y",
     cc_nc: str = "y",
 ) -> str:
-    """Return the url of the tool page for `download_id`, built like builder.js sets the widget iframe's `src`."""
+    """Return the url of the tool page for `download_id`, built like builder.js sets the widget iframe's `src`.
+
+    OLX ids come already URL encoded, so they're decoded first to be encoded exactly once."""
     return _TOOL_URL.format(
         src=src,
-        download_id=quote(download_id, safe="/"),
+        download_id=quote(unquote(download_id), safe="/"),
         lang=lang,
         filetype=filetype,
         cc_sa=cc_sa,
@@ -118,9 +120,50 @@ def replace_inline_boxes(
             continue
         filetype = (box.get("data-videotype") or ".mp4").lstrip(".")
         url = tool_url(download_id, src, filetype=filetype)
-        page = fetch_page(url)
-        if page is None:
-            continue
-        box.replace_with(inline_widget(page, url, localize))
-        download_ids.append(download_id)
+        if _swap(box, url, fetch_page, localize):
+            download_ids.append(download_id)
     return download_ids
+
+
+def replace_dframes(
+    root: Tag,
+    src: str,
+    fetch_page: Callable[[str], BeautifulSoup | None],
+    localize: Callable[[str], str | None],
+) -> list[str]:
+    """Replace each `iframe.dframe` under `root` with the inlined widget, honouring its data attributes.
+
+    Like the inline boxes, a frame without a download id is dropped, and one whose tool page can't be fetched is
+    left as is. Returns the ids replaced.
+    """
+    download_ids = []
+    for frame in root.select("iframe.dframe"):
+        download_id = frame.get("data-downloadid", "")
+        if not download_id:
+            frame.decompose()
+            continue
+        url = tool_url(
+            download_id,
+            src,
+            lang=frame.get("data-lang") or "en",
+            filetype=frame.get("data-filetype") or "mp4",
+            cc_sa=frame.get("data-ccsa") or "y",
+            cc_nc=frame.get("data-ccnc") or "y",
+        )
+        if _swap(frame, url, fetch_page, localize):
+            download_ids.append(download_id)
+    return download_ids
+
+
+def _swap(
+    tag: Tag,
+    url: str,
+    fetch_page: Callable[[str], BeautifulSoup | None],
+    localize: Callable[[str], str | None],
+) -> bool:
+    """Replace `tag` with the widget from the tool page at `url`. False when the page can't be fetched."""
+    page = fetch_page(url)
+    if page is None:
+        return False
+    tag.replace_with(inline_widget(page, url, localize))
+    return True

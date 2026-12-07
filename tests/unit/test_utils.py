@@ -1,9 +1,12 @@
+from pathlib import Path
+
 import pytest
 
 from ocw.utils import (
     _Counter,
     _EDX_HOST_RE,
     esc,
+    resolve_asset_name,
     rewrite_static_urls,
     sha1_of,
     warn_external_edx_urls,
@@ -37,6 +40,42 @@ def test_rewrite_static_urls_replaces_static_prefix():
 
 def test_rewrite_static_urls_no_change_when_no_match():
     assert rewrite_static_urls("<p>hello</p>") == "<p>hello</p>"
+
+
+_COURSEWARE = (
+    "/assets/courseware/v1/bc8a0f4b08f365edd9b2e67d21563c7e/"
+    "asset-v1:DelftX+SE1x+3T2022+type@asset+block/Thierry_de_Vrijer.jpg"
+)
+
+
+def test_rewrite_static_urls_bundles_courseware_link_when_file_is_local():
+    html = f'<img src="{_COURSEWARE}"/>'
+    static = {"Thierry_de_Vrijer.jpg": Path("x")}
+    assert rewrite_static_urls(html, static) == '<img src="@@PLUGINFILE@@/Thierry_de_Vrijer.jpg"/>'
+
+
+def test_rewrite_static_urls_leaves_courseware_link_when_file_is_missing():
+    html = f'<img src="{_COURSEWARE}"/>'
+    assert rewrite_static_urls(html, {"other.png": Path("x")}) == html
+
+
+def test_rewrite_static_urls_bundles_absolute_courseware_link():
+    html = f'<img src="https://courses.edx.org{_COURSEWARE}"/>'
+    static = {"Thierry_de_Vrijer.jpg": Path("x")}
+    assert rewrite_static_urls(html, static) == '<img src="@@PLUGINFILE@@/Thierry_de_Vrijer.jpg"/>'
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        _COURSEWARE,
+        f"https://courses.edx.org{_COURSEWARE}",
+        "/asset-v1:DelftX+SE1x+3T2022+type@asset+block@Thierry_de_Vrijer.jpg",
+        "/static/Thierry_de_Vrijer.jpg",
+    ],
+)
+def test_resolve_asset_name_courseware_and_existing_forms(url):
+    assert resolve_asset_name(url) == "Thierry_de_Vrijer.jpg"
 
 
 def test_sha1_of_returns_40char_hex(tmp_path):

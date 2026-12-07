@@ -8,13 +8,12 @@ from bs4 import BeautifulSoup
 
 from ocw.fetcher import AssetFetcher
 from ocw.parser import download_tool
-from ocw.parser.base import BaseParser
+from ocw.parser.base import BaseParser, video_record, youtube_id
 from ocw.utils import (
     _ABSOLUTE_ASSET_RE,
     _DFRAME_RE,
     _DOWNLOADID_RE,
     resolve_asset_name,
-    safe_vidkey,
     static_file_kind,
 )
 
@@ -33,6 +32,8 @@ _PLATFORM_JUNK_RES = tuple(
         r"<link\b[^>]*\bhref=[\"']https?://delftxdownloads\.tudelft\.nl/download-tool/[^>]*>",
         r"<script\b[^>]*\bsrc=[\"'][^\"']*/_tools/dl/js/builder\.js[\"'][^>]*>\s*</script>",
         r"<script\b[^>]*>(?:(?!</script>).)*?delftxdownloads\.tudelft\.nl/download-tool/(?:(?!</script>).)*</script>",
+        r"<script\b[^>]*\bsrc=[\"'][^\"']*/_tools/glossary/[^\"']*[\"'][^>]*>\s*</script>",
+        r"<script\b[^>]*>(?:(?!</script>).)*?\.accordion\((?:(?!</script>).)*</script>",
         r"<input\b[^>]*ecommerce\.edx\.org[^>]*>",
         r"\s+authoring_mfe_base_url=([\"'])[^\"']*\1",
     )
@@ -62,7 +63,7 @@ def _find_dframe_downloadids(html: str) -> list[str]:
     for tag_match in _DFRAME_RE.finditer(html):
         id_match = _DOWNLOADID_RE.search(tag_match.group(0))
         if id_match:
-            ids.append(id_match.group(1))
+            ids.append(id_match.group(2))
     return ids
 
 
@@ -281,23 +282,7 @@ class Course(BaseParser):
                 continue
             soup = BeautifulSoup(comp["content"], "html.parser")
             download_tool.replace_inline_boxes(soup, "edx", self._fetch_tool_page, self._fetch_static)
-            for frame in soup.select("iframe.dframe"):
-                url = download_tool.tool_url(
-                    frame.get("data-downloadid", ""),
-                    "edx",
-                    lang=frame.get("data-lang") or "en",
-                    filetype=frame.get("data-filetype") or "mp4",
-                    cc_sa=frame.get("data-ccsa") or "y",
-                    cc_nc=frame.get("data-ccnc") or "y",
-                )
-                page = self.fetcher.fetch_text(url)
-                if page is None:
-                    continue
-                frame.replace_with(
-                    download_tool.inline_widget(
-                        BeautifulSoup(page, "html.parser"), url, self._fetch_static
-                    )
-                )
+            download_tool.replace_dframes(soup, "edx", self._fetch_tool_page, self._fetch_static)
             comp["content"] = str(soup)
 
     def _fetch_tool_page(self, url: str) -> BeautifulSoup | None:
@@ -470,17 +455,16 @@ class Course(BaseParser):
             youtube_attr = el.get("youtube", "")
             if ":" in youtube_attr:
                 youtubeid = youtube_attr.rsplit(":", 1)[1] or None
+        if not youtubeid:
+            sources = json.loads(el.get("html5_sources") or "[]")
+            youtubeid = next((yid for s in sources if (yid := youtube_id(s))), None)
 
-        return {
-            "type": "video",
-            "url_name": url_name,
-            "display_name": el.get("display_name", ""),
-            "vidkey": safe_vidkey(edx_video_id or url_name),
-            "youtubeid": youtubeid,
-            "edxvideoid": edx_video_id,
-            "srtbaseid": edx_video_id,
-            "tuddownloadid": None,
-            "collegeramaid": None,
-            "urlname": url_name,
-            "videopagepath": f"{chapter_name} > {sequential_name} > {vertical_name}",
-        }
+        record = video_record(
+            el.get("display_name", ""),
+            edx_video_id or url_name,
+            url_name,
+            f"{chapter_name} > {sequential_name} > {vertical_name}",
+            youtubeid=youtubeid,
+            edxvideoid=edx_video_id,
+        )
+        return {"url_name": url_name, **record}

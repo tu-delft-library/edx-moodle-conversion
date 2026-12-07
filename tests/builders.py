@@ -24,6 +24,7 @@ class VideoComponent:
     youtube_id: str | None = "dQw4w9WgXcQ"
     edx_video_id: str | None = None
     legacy_youtube_attr: bool = False  # write youtube="1.00:{id}" instead of youtube_id_1_0
+    html5_sources: list[str] | None = None
 
 
 @dataclass
@@ -239,4 +240,6 @@ class OLXFixtureBuilder:
                 attrs.append(f'youtube="1.00:{c.youtube_id}"')
             else:
                 attrs.append(f'youtube_id_1_0="{c.youtube_id}"')
+        if c.html5_sources is not None:
+            attrs.append(f'html5_sources="{html.escape(json.dumps(c.html5_sources))}"')
         (d / f"{c.url_name}.xml").write_text(f'<video {" ".join(attrs)}/>')
