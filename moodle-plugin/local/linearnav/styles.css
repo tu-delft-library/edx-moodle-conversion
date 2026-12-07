@@ -12,3 +12,8 @@
 body:has(#sticky-footer:not([data-local-linearnav])) #sticky-footer[data-local-linearnav] {
     display: none;
 }
+
+/* Scales text, padding and border together, relative to the theme's size. */
+.local-linearnav .btn {
+    zoom: var(--local-linearnav-scale, 1);
+}

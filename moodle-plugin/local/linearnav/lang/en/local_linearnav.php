@@ -25,6 +25,9 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['buttonscale'] = 'Button size';
+$string['buttonscale_desc'] = 'Size of the Previous and Next buttons, relative to the theme\'s normal button size.';
+$string['buttonscale_invalid'] = 'Pick a size between {$a->min} and {$a->max}.';
 $string['disclaimer'] = 'The plugin walks through anything you can see in the sidebar. Make sure that you are viewing as a student '
     . 'if you have \'Skip linked and hidden pages\' off.';
 $string['heading_buttons'] = 'Buttons';

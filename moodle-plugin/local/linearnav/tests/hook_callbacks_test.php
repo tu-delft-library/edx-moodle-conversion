@@ -100,6 +100,19 @@ final class hook_callbacks_test extends \advanced_testcase {
         $this->assertStringContainsString(">\u{00A0}<", $this->footer($course, $a->cmid, ''));
     }
 
+    public function test_button_scale_comes_from_settings(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course();
+        $a = $gen->create_module('page', ['course' => $course->id, 'section' => 0]);
+        $gen->create_module('page', ['course' => $course->id, 'section' => 0]);
+
+        $this->assertStringContainsString('--local-linearnav-scale: 1"', $this->footer($course, $a->cmid, ''));
+        set_config('buttonscale', '1.25', 'local_linearnav');
+        $this->assertStringContainsString('--local-linearnav-scale: 1.25"', $this->footer($course, $a->cmid, ''));
+    }
+
     public function test_no_fallback_footer_on_activity_sub_pages(): void {
         $this->resetAfterTest();
         $this->setAdminUser();

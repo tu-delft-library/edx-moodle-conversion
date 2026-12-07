@@ -77,6 +77,7 @@ final class hook_callbacks {
             'next' => $next ? ['url' => $next['url']->out(false), 'name' => $next['name']] : null,
             'prevlabel' => self::label('prevlabel'),
             'nextlabel' => self::label('nextlabel'),
+            'scale' => (float) (get_config('local_linearnav', 'buttonscale') ?: 1),
         ]);
         $hook->add_html($hook->renderer->render(new sticky_footer($content, 'local-linearnav', ['data-local-linearnav' => 1])));
     }

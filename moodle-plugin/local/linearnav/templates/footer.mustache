@@ -24,10 +24,11 @@
         "prev": {"url": "https://example.com/mod/page/view.php?id=1&lnav=abc", "name": "Intro"},
         "next": {"url": "https://example.com/mod/page/view.php?id=3&lnav=def", "name": "Week 1"},
         "prevlabel": "Previous",
-        "nextlabel": "Next"
+        "nextlabel": "Next",
+        "scale": 1.2
     }
 }}
-<nav class="d-flex w-100 justify-content-between align-items-center" aria-label="{{#str}}pluginname, local_linearnav{{/str}}">
+<nav class="d-flex w-100 justify-content-between align-items-center" style="--local-linearnav-scale: {{scale}}" aria-label="{{#str}}pluginname, local_linearnav{{/str}}">
     <div>
         {{#prev}}
             <a class="btn btn-secondary rounded-0" href="{{url}}" title="{{name}}"><span class="local-linearnav-label">{{prevlabel}}</span></a>

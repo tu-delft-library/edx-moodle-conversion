@@ -25,7 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_linearnav';
-$plugin->version = 2026112700;
+$plugin->version = 2026120400;
 $plugin->requires = 2025100600;
 $plugin->maturity = MATURITY_BETA;
-$plugin->release = '0.1.0 (Build: 2026112700)';
+$plugin->release = '0.1.0 (Build: 2026120400)';
