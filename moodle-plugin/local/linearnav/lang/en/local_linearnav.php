@@ -58,7 +58,7 @@ $string['skipfiles'] = 'Skip files';
 $string['skipfiles_desc'] = 'Leave file activities out of the walk. When off, a file opens its own page with a '
     . 'download link.';
 $string['skiplinked'] = 'Skip linked and hidden pages';
-$string['skiplinked_desc'] = 'Leave out link activities that point at a page in the course, and everything in hidden sections.';
-$string['skiptargets'] = 'Include target of links in skipping';
-$string['skiptargets_desc'] = 'When off, original pages stay in the walk.';
+$string['skiplinked_desc'] = 'Next and Previous skip URL activities that link to a page in this course.';
+$string['skiptargets'] = 'Skip source of activity link';
+$string['skiptargets_desc'] = 'Skip the page each link points to.';
 $string['usesitedefault'] = 'Use site default';
