@@ -97,10 +97,10 @@ final class settings_test extends \advanced_testcase {
         $this->setAdminUser();
         $setting = admin_get_root(true)->locate('local_linearnav')->settings->local_linearnavbuttonscale;
 
-        $this->assertTrue($setting->validate('0.75'));
+        $this->assertTrue($setting->validate('0.25'));
         $this->assertTrue($setting->validate('1'));
         $this->assertTrue($setting->validate('1.5'));
-        $this->assertNotTrue($setting->validate('0.7'));
+        $this->assertNotTrue($setting->validate('0.2'));
         $this->assertNotTrue($setting->validate('1.55'));
         $this->assertNotTrue($setting->validate('big'));
         $this->assertNotTrue($setting->validate(''));

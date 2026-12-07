@@ -29,7 +29,7 @@ namespace local_linearnav;
  */
 class admin_setting_scale extends \admin_setting_configtext {
     /** @var float smallest factor */
-    public const MIN = 0.75;
+    public const MIN = 0.25;
     /** @var float largest factor */
     public const MAX = 1.5;
 
