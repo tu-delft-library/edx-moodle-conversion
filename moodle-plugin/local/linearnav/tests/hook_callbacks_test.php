@@ -229,4 +229,86 @@ final class hook_callbacks_test extends \advanced_testcase {
 
         $this->assertStringContainsString('id=' . $a->cmid . '&amp;lnav=', $hook->get_output());
     }
+
+    /**
+     * Run the hook on a multitabs course page.
+     *
+     * @param \stdClass $course
+     * @return string hook output
+     */
+    private function course_page(\stdClass $course): string {
+        $_GET['lnav'] = '';
+        $page = new \moodle_page();
+        $page->set_course($course);
+        // the faked format isn't installed, core warns once and falls back to topics
+        $this->resetDebugging();
+        $page->set_url('/course/view.php', ['id' => $course->id]);
+        $page->set_pagelayout('course');
+        $page->set_pagetype('course-view-' . $course->format);
+        $hook = new before_footer_html_generation($page->get_renderer('core'));
+        hook_callbacks::before_footer($hook);
+        return $hook->get_output();
+    }
+
+    /**
+     * Two sections with a page each, format field set without installing the format.
+     *
+     * @param string $format
+     * @return \stdClass
+     */
+    private function two_sections(string $format): \stdClass {
+        global $DB;
+
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['numsections' => 2], ['createsections' => true]);
+        $gen->create_module('page', ['course' => $course->id, 'section' => 1, 'name' => 'P1']);
+        $gen->create_module('page', ['course' => $course->id, 'section' => 2, 'name' => 'P2']);
+        $DB->set_field('course', 'format', $format, ['id' => $course->id]);
+        rebuild_course_cache($course->id, true);
+        return get_course($course->id);
+    }
+
+    public function test_multitabs_course_page_ships_section_bars_and_an_empty_footer(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        set_config('includetopsections', 1, 'local_linearnav');
+        $course = $this->two_sections(plan::MULTITABS);
+
+        $html = $this->course_page($course);
+
+        $this->assertMatchesRegularExpression('/<script[^>]*id="local_linearnav-sections"/', $html);
+        preg_match('/id="local_linearnav-sections">(.*?)<\/script>/s', $html, $m);
+        $data = json_decode($m[1], true);
+        $this->assertSame(['0', '1', '2'], array_map('strval', array_keys($data['bars'])));
+        $this->assertSame('P1', $data['bars'][2]['prev']['name']);
+        $this->assertSame('P2', $data['bars'][2]['next']['name']);
+        $this->assertArrayHasKey('prevlabel', $data);
+        $this->assertStringContainsString('data-local-linearnav="1"', $html);
+        $this->assertStringContainsString('data-disable="true"', $html);
+        $this->assertStringNotContainsString('btn-primary', $html);
+    }
+
+    public function test_multitabs_course_page_without_section_stops_has_no_footer(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        set_config('includetopsections', 0, 'local_linearnav');
+        $course = $this->two_sections(plan::MULTITABS);
+
+        $html = $this->course_page($course);
+
+        $this->assertStringNotContainsString('local_linearnav-sections', $html);
+        $this->assertStringNotContainsString('sticky-footer', $html);
+    }
+
+    public function test_core_course_page_has_no_section_bars(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        set_config('includetopsections', 1, 'local_linearnav');
+        $course = $this->two_sections('topics');
+
+        $html = $this->course_page($course);
+
+        $this->assertStringNotContainsString('local_linearnav-sections', $html);
+        $this->assertStringNotContainsString('sticky-footer', $html);
+    }
 }

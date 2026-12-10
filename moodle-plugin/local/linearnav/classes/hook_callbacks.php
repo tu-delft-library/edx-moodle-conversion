@@ -61,6 +61,11 @@ final class hook_callbacks {
         ));
         $page->requires->js_call_amd('local_linearnav/links', 'init');
 
+        if ($page->pagetype === 'course-view-' . plan::MULTITABS) {
+            self::section_bars($hook, $plan, $corefooter);
+            return;
+        }
+
         // get stop from key
         $entry = $plan->get(optional_param('lnav', '', PARAM_ALPHANUM));
         // fall back if key missing or stale
@@ -73,13 +78,48 @@ final class hook_callbacks {
 
         [$prev, $next] = $plan->neighbours($entry['key']);
         $content = $hook->renderer->render_from_template('local_linearnav/footer', [
-            'prev' => $prev ? ['url' => $prev['url']->out(false), 'name' => $prev['name']] : null,
-            'next' => $next ? ['url' => $next['url']->out(false), 'name' => $next['name']] : null,
+            'prev' => plan::button($prev),
+            'next' => plan::button($next),
+        ] + self::labels());
+        $hook->add_html($hook->renderer->render(new sticky_footer($content, 'local-linearnav', ['data-local-linearnav' => 1])));
+    }
+
+    /**
+     * Empty bar plus every section's buttons, filled in by JS for the section multitabs shows.
+     *
+     * multitabs swaps sections in place, so the bar can't come from the request.
+     *
+     * @param before_footer_html_generation $hook
+     * @param plan $plan
+     * @param bool $corefooter
+     */
+    private static function section_bars(before_footer_html_generation $hook, plan $plan, bool $corefooter): void {
+        $bars = $plan->section_bars();
+        if (!$bars || ($corefooter && $hook->renderer->get_page()->has_sticky_footer())) {
+            return;
+        }
+        $hook->add_html(html_writer::tag(
+            'script',
+            json_encode(['bars' => $bars] + self::labels(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_FORCE_OBJECT),
+            ['type' => 'application/json', 'id' => 'local_linearnav-sections']
+        ));
+        $footer = new sticky_footer('', 'local-linearnav', ['data-local-linearnav' => 1]);
+        $footer->set_auto_enable(false);
+        $hook->add_html($hook->renderer->render($footer));
+        $hook->renderer->get_page()->requires->js_call_amd('local_linearnav/sections', 'init');
+    }
+
+    /**
+     * Button labels and scale for the footer template.
+     *
+     * @return array{prevlabel: string, nextlabel: string, scale: float}
+     */
+    private static function labels(): array {
+        return [
             'prevlabel' => self::label('prevlabel'),
             'nextlabel' => self::label('nextlabel'),
             'scale' => (float) (get_config('local_linearnav', 'buttonscale') ?: 1),
-        ]);
-        $hook->add_html($hook->renderer->render(new sticky_footer($content, 'local-linearnav', ['data-local-linearnav' => 1])));
+        ];
     }
 
     /**
