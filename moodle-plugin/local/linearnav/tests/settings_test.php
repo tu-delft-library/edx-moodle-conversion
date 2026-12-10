@@ -63,7 +63,7 @@ final class settings_test extends \advanced_testcase {
             'heading_skipping', 'skiplinked', 'skiptargets', 'skipfiles',
             'heading_stops', 'includetopsections', 'includesubsections',
             'heading_order', 'sectionorder',
-            'heading_buttons', 'prevlabel', 'nextlabel',
+            'heading_buttons', 'prevlabel', 'nextlabel', 'buttonscale',
             'reset',
         ], $names);
     }
@@ -77,6 +77,7 @@ final class settings_test extends \advanced_testcase {
         set_config('sectionorder', 'core', 'local_linearnav');
         set_config('skipfiles', 1, 'local_linearnav');
         set_config('nextlabel', '" "', 'local_linearnav');
+        set_config('buttonscale', '1.3', 'local_linearnav');
 
         site_settings::reset();
 
@@ -88,6 +89,23 @@ final class settings_test extends \advanced_testcase {
         $this->assertSame('0', $config->skipfiles);
         $this->assertSame('"Next"', $config->nextlabel);
         $this->assertSame('"Previous"', $config->prevlabel);
+        $this->assertSame('1', $config->buttonscale);
+    }
+
+    public function test_button_scale_stays_in_range(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $setting = admin_get_root(true)->locate('local_linearnav')->settings->local_linearnavbuttonscale;
+
+        $this->assertTrue($setting->validate('0.25'));
+        $this->assertTrue($setting->validate('1'));
+        $this->assertTrue($setting->validate('1.5'));
+        $this->assertNotTrue($setting->validate('0.2'));
+        $this->assertNotTrue($setting->validate('1.55'));
+        $this->assertNotTrue($setting->validate('big'));
+        $this->assertNotTrue($setting->validate(''));
+        $this->assertStringContainsString('type="range"', $setting->output_html('1.25'));
+        $this->assertStringContainsString('125%', $setting->output_html('1.25'));
     }
 
     public function test_upgrade_quotes_labels_and_maps_empty_to_default(): void {
@@ -107,11 +125,13 @@ final class settings_test extends \advanced_testcase {
         set_config('version', 2026112004, 'local_linearnav');
         unset_config('sectionorder', 'local_linearnav');
         unset_config('skipfiles', 'local_linearnav');
+        unset_config('buttonscale', 'local_linearnav');
 
         xmldb_local_linearnav_upgrade(2026112004);
 
         $this->assertSame('auto', get_config('local_linearnav', 'sectionorder'));
         $this->assertSame('0', get_config('local_linearnav', 'skipfiles'));
+        $this->assertSame('1', get_config('local_linearnav', 'buttonscale'));
     }
 
     public function test_upgrade_keeps_existing_sectionorder(): void {

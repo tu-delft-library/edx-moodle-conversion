@@ -21,8 +21,9 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-const CM_LINK = 'a[data-for="cm_name"], a.aalink';
+const CM_LINK = 'a[data-for="cm_name"], a.aalink, a.courseindex-link';
 const CM_ITEM = '[data-for="cm"][data-id], [data-for="cmitem"][data-id]';
+const CM_HREF = /\/mod\/[a-z0-9_]+\/view\.php\?id=(\d+)$/;
 const SECTION_LINK = 'a[data-for="section_title"], .sectionname a';
 const SECTION_ITEM =
     '[data-for="section_title"][data-id], [data-for="section"][data-id]';
@@ -37,7 +38,10 @@ export const init = () => {
     const lookup = (target, link, item, prefix) => {
         // keyboard focus lands on the tree item around the link
         const anchor = target.closest(link) ?? target.querySelector(link);
-        const id = anchor?.closest(item)?.dataset.id;
+        // multitabs' course index has no data-id wrapper, the view url still names the cm
+        const id =
+            anchor?.closest(item)?.dataset.id ??
+            (prefix === "c" ? anchor?.getAttribute("href")?.match(CM_HREF)?.[1] : undefined);
         return id && links[prefix + id] ? [anchor, links[prefix + id]] : null;
     };
 

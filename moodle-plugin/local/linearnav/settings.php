@@ -83,6 +83,12 @@ if ($hassiteconfig) {
             '/^".*"$/'
         ));
     }
+    $settings->add(new \local_linearnav\admin_setting_scale(
+        'local_linearnav/buttonscale',
+        new lang_string('buttonscale', 'local_linearnav'),
+        new lang_string('buttonscale_desc', 'local_linearnav'),
+        '1'
+    ));
     $settings->add(new admin_setting_description(
         'local_linearnav/reset',
         '',

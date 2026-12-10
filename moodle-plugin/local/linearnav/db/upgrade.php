@@ -88,5 +88,12 @@ function xmldb_local_linearnav_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026112600, 'local', 'linearnav');
     }
 
+    if ($oldversion < 2026120400) {
+        if (get_config('local_linearnav', 'buttonscale') === false) {
+            set_config('buttonscale', 1, 'local_linearnav');
+        }
+        upgrade_plugin_savepoint(true, 2026120400, 'local', 'linearnav');
+    }
+
     return true;
 }

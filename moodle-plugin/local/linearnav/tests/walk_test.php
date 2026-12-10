@@ -538,4 +538,73 @@ final class walk_test extends \advanced_testcase
         $DB->insert_record('local_linearnav', ['courseid' => $course->id, 'name' => 'skipfiles', 'value' => '0']);
         $this->assertSame(['p1', 'F1', 'X1', 'p2'], $this->names($course, plan::for_course($course)));
     }
+
+    /**
+     * Facade tree stored for multitabs, the way Authora courses look to the plan.
+     *
+     * @return \stdClass
+     */
+    private function multitabs_course(): \stdClass
+    {
+        global $DB;
+
+        [$course] = $this->course_c([], plan::MULTITABS);
+        $DB->set_field('course', 'format', plan::MULTITABS, ['id' => $course->id]);
+        rebuild_course_cache($course->id, true);
+        return get_course($course->id);
+    }
+
+    public function test_multitabs_leaves_out_parents_it_never_shows(): void
+    {
+        $this->resetAfterTest();
+        $course = $this->multitabs_course();
+        $this->as($course, 1, 1, 1, 'student');
+
+        $this->assertSame(
+            explode(' ', 'S0 S1 a1 S7 a7 S6 w S5 ab S4 gr S3 c3 SUB sp'),
+            $this->names($course, plan::for_course($course))
+        );
+    }
+
+    public function test_multitabs_section_stops_open_the_course_page(): void
+    {
+        $this->resetAfterTest();
+        $course = $this->multitabs_course();
+        $this->as($course, 1, 1, 1, 'student');
+        $plan = plan::for_course($course);
+        $modinfo = get_fast_modinfo($course);
+
+        $s4 = $modinfo->get_section_info(4);
+        $url = $plan->link_map()['s' . $s4->id];
+        $this->assertStringContainsString('/course/view.php?id=' . $course->id . '&', $url);
+        $this->assertStringEndsWith('#section-4', $url);
+    }
+
+    public function test_multitabs_section_bars_follow_the_walk(): void
+    {
+        $this->resetAfterTest();
+        $course = $this->multitabs_course();
+        $this->as($course, 1, 1, 1, 'student');
+        $bars = plan::for_course($course)->section_bars();
+
+        $delegated = array_filter(get_fast_modinfo($course)->get_section_info_all(), fn($s) => $s->is_delegated());
+        $sub = reset($delegated)->section;
+        $this->assertSame([0, 1, 7, 6, 5, 4, 3, $sub], array_keys($bars));
+        $this->assertSame('a7', $bars[6]['prev']['name']);
+        $this->assertSame('w', $bars[6]['next']['name']);
+        $this->assertNull($bars[0]['prev']);
+        $this->assertStringContainsString('/mod/page/view.php?id=', $bars[6]['next']['url']);
+    }
+
+    public function test_core_format_keeps_parents_and_section_php(): void
+    {
+        $this->resetAfterTest();
+        [$course] = $this->course_c();
+        $this->as($course, 1, 1, 1, 'student');
+        $plan = plan::for_course($course);
+        $s2 = get_fast_modinfo($course)->get_section_info(2);
+
+        $this->assertContains('S2', $this->names($course, $plan));
+        $this->assertStringContainsString('/course/section.php?id=' . $s2->id . '&', $plan->link_map()['s' . $s2->id]);
+    }
 }

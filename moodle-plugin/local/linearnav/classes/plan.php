@@ -36,6 +36,9 @@ final class plan {
     /** @var string[] values of the sectionorder setting */
     public const SECTIONORDERS = ['auto', 'core', 'tree', 'treedesc'];
 
+    /** @var string format that swaps sections in place instead of opening section.php */
+    public const MULTITABS = 'multitabs';
+
     /** @var array<string, array> key => entry */
     private array $entries = [];
 
@@ -59,6 +62,7 @@ final class plan {
      * @param bool $subsections add subsections as entries
      * @param bool $skipfiles leave file activities out
      * @param array<int, int[]> $children parent section number => child section numbers in walk order
+     * @param bool $multitabs course uses the multitabs format
      */
     private function __construct(
         private readonly modinfo $modinfo,
@@ -69,6 +73,7 @@ final class plan {
         private readonly bool $subsections,
         private readonly bool $skipfiles,
         private readonly array $children,
+        private readonly bool $multitabs,
     ) {
         foreach ($children as $numbers) {
             $this->nested += array_fill_keys($numbers, true);
@@ -100,6 +105,7 @@ final class plan {
             !empty($config->includesubsections),
             !empty($config->skipfiles),
             $children,
+            $course->format === self::MULTITABS,
         );
         foreach ($roots as $number) {
             $plan->walk($modinfo->get_section_info($number));
@@ -215,10 +221,10 @@ final class plan {
             return;
         }
         $nested = $section->is_delegated() || isset($this->nested[$section->section]);
-        $stop = $nested ? $this->subsections : $this->topsections;
+        $stop = ($nested ? $this->subsections : $this->topsections) && !$this->shown_as_child($section);
         if ($stop && !($this->skiplinked && $this->only_stubs($section))) {
             $this->add('section', (int) $section->id, (int) $section->id,
-                get_section_name($section->course, $section), new moodle_url('/course/section.php', ['id' => $section->id]));
+                get_section_name($section->course, $section), $this->section_url($section));
         }
         foreach ($section->get_sequence_cm_infos() as $cm) {
             $delegated = $cm->get_delegated_section_info();
@@ -240,6 +246,29 @@ final class plan {
         foreach ($this->children[$section->section] ?? [] as $number) {
             $this->walk($this->modinfo->get_section_info($number));
         }
+    }
+
+    /**
+     * Whether multitabs opens the first child instead of this section, it never shows a parent without activities.
+     *
+     * @param section_info $section
+     * @return bool
+     */
+    private function shown_as_child(section_info $section): bool {
+        return $this->multitabs && !empty($this->children[$section->section]) && !$section->get_sequence_cm_infos();
+    }
+
+    /**
+     * Page a section stop opens, multitabs redirects section.php to the course page anyway.
+     *
+     * @param section_info $section
+     * @return moodle_url
+     */
+    private function section_url(section_info $section): moodle_url {
+        if ($this->multitabs) {
+            return new moodle_url('/course/view.php', ['id' => $section->course], 'section-' . $section->section);
+        }
+        return new moodle_url('/course/section.php', ['id' => $section->id]);
     }
 
     /**
@@ -316,6 +345,33 @@ final class plan {
             $this->entries[$this->order[$i - 1] ?? ''] ?? null,
             $this->entries[$this->order[$i + 1] ?? ''] ?? null,
         ];
+    }
+
+    /**
+     * Previous and next of every section stop by section number, for formats that swap sections without a page load.
+     *
+     * @return array<int, array{prev: ?array, next: ?array}>
+     */
+    public function section_bars(): array {
+        $bars = [];
+        foreach ($this->entries as $key => $entry) {
+            if ($entry['kind'] === 'section') {
+                [$prev, $next] = $this->neighbours($key);
+                $number = $this->modinfo->get_section_info_by_id($entry['id'])->section;
+                $bars[$number] = ['prev' => self::button($prev), 'next' => self::button($next)];
+            }
+        }
+        return $bars;
+    }
+
+    /**
+     * Template context of a bar button.
+     *
+     * @param array|null $entry
+     * @return array{url: string, name: string}|null
+     */
+    public static function button(?array $entry): ?array {
+        return $entry ? ['url' => $entry['url']->out(false), 'name' => $entry['name']] : null;
     }
 
     /**
